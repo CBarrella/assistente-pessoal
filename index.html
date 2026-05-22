@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#F7F6F3"/>
+<title>Meu Assistente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #F7F6F3; --surface: #FFFFFF; --border: #E8E6E1; --border-strong: #D0CEC9;
+    --text: #1A1917; --muted: #7A7874; --faint: #B0ADA8;
+    --accent: #1A1917; --accent-soft: #F0EEE9;
+    --green: #2D6A4F; --green-soft: #EBF5F0;
+    --red: #C0392B; --red-soft: #FDECEA;
+    --amber: #92621A; --amber-soft: #FDF3E3;
+    --blue: #1A4D8F; --blue-soft: #EBF0FA;
+    --font-serif: 'DM Serif Display', Georgia, serif;
+    --font-sans: 'DM Sans', 'Helvetica Neue', sans-serif;
+    --radius: 10px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); font-family: var(--font-sans); color: var(--text); }
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  #app { display: flex; height: 100vh; overflow: hidden; }
+  #sidebar { width: 220px; min-width: 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; transition: transform 0.25s ease; }
+  #main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  #content { padding: 28px; max-width: 960px; width: 100%; }
+
+  .brand { padding: 28px 20px 16px; }
+  .brand-title { font-family: var(--font-serif); font-size: 22px; line-height: 1.15; color: var(--text); }
+  .brand-date { font-size: 11px; color: var(--faint); margin-top: 6px; text-transform: capitalize; }
+  .divider { height: 1px; background: var(--border); margin: 0 0 10px; }
+  nav { flex: 1; padding: 0 10px; }
+  .nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 8px; border: none; cursor: pointer; margin-bottom: 2px; background: transparent; color: var(--muted); font-family: var(--font-sans); font-size: 13px; font-weight: 400; text-align: left; transition: all 0.15s; }
+  .nav-btn:hover { background: var(--accent-soft); color: var(--text); }
+  .nav-btn.active { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+  .nav-icon { font-size: 15px; opacity: 0.65; }
+  .sidebar-footer { padding: 14px 20px; border-top: 1px solid var(--border); }
+  .sidebar-footer .label { font-size: 10px; color: var(--faint); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .sidebar-stats { display: flex; gap: 6px; font-size: 11px; flex-wrap: wrap; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .section-title h2 { font-family: var(--font-serif); font-size: 18px; font-weight: 400; color: var(--text); }
+  .section-action { font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+  .section-action:hover { color: var(--text); }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+  .summary-card { border-radius: var(--radius); padding: 14px 16px; }
+  .summary-label { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+  .summary-value { font-family: var(--font-serif); font-size: 22px; }
+  .summary-sub { font-size: 11px; margin-top: 2px; opacity: 0.7; }
+
+  .progress-bar { height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 16px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.4s ease; }
+
+  .habit-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: opacity 0.2s; }
+  .habit-row.done { opacity: 0.4; }
+  .check-box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--border-strong); background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; cursor: pointer; }
+  .check-box.checked { background: var(--green); border-color: var(--green); }
+  .check-box.checked::after { content: '✓'; color: #fff; font-size: 11px; }
+  .check-box-sm { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--border-strong); background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; transition: all 0.2s; cursor: pointer; }
+  .check-box-sm.checked { background: var(--accent); border-color: var(--accent); }
+  .check-box-sm.checked::after { content: '✓'; color: #fff; font-size: 10px; }
+  .habit-name { font-size: 14px; color: var(--text); flex: 1; }
+  .habit-row.done .habit-name { text-decoration: line-through; }
+  .streak { font-size: 11px; color: var(--faint); }
+
+  .task-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: opacity 0.2s; }
+  .task-row.done { opacity: 0.4; }
+  .task-title { font-size: 13px; color: var(--text); flex: 1; }
+  .task-row.done .task-title { text-decoration: line-through; }
+  .task-due { font-size: 11px; color: var(--faint); margin-top: 2px; }
+
+  .badge { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: 20px; white-space: nowrap; }
+
+  .filter-row { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .pill { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 20px; border: none; cursor: pointer; background: var(--accent-soft); color: var(--muted); transition: all 0.15s; }
+  .pill.active { background: var(--accent); color: #fff; }
+
+  .timeline { position: relative; padding-left: 18px; }
+  .timeline-line { position: absolute; left: 7px; top: 0; bottom: 0; width: 1px; background: var(--border); }
+  .event-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; position: relative; }
+  .event-dot { width: 8px; height: 8px; border-radius: 50%; position: absolute; left: -19px; top: 11px; flex-shrink: 0; }
+  .event-time { font-size: 11px; color: var(--faint); min-width: 36px; padding-top: 1px; }
+  .event-title { font-size: 13px; color: var(--text); flex: 1; }
+
+  .finance-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .finance-stat { border-radius: 8px; padding: 10px 12px; }
+  .finance-stat-label { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+  .finance-stat-value { font-family: var(--font-serif); font-size: 15px; }
+  .tx-row { display: flex; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+  .tx-desc { font-size: 12px; color: var(--text); flex: 1; }
+  .tx-date { font-size: 10px; color: var(--faint); }
+  .tx-amount { font-size: 13px; font-weight: 600; }
+
+  /* ── NOTÍCIAS ── */
+  .news-categories { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .news-loading { display: flex; align-items: center; gap: 10px; padding: 20px 0; color: var(--muted); font-size: 13px; }
+  .news-spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .news-item { padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .news-item:last-child { border-bottom: none; }
+  .news-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .news-cat-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border-radius: 20px; }
+  .news-source { font-size: 10px; color: var(--faint); }
+  .news-headline { font-family: var(--font-serif); font-size: 15px; color: var(--text); line-height: 1.35; margin-bottom: 5px; }
+  .news-summary { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .news-footer { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; }
+  .news-timestamp { font-size: 10px; color: var(--faint); }
+  .news-refresh { font-size: 11px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 4px; }
+  .news-refresh:hover { color: var(--text); }
+  .news-error { padding: 16px; background: var(--red-soft); border-radius: 8px; font-size: 13px; color: var(--red); }
+  .news-empty { padding: 20px 0; font-size: 13px; color: var(--muted); text-align: center; }
+
+  /* Chat */
+  #chat-panel { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+  #chat-header { padding: 20px 24px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  #chat-header h2 { font-family: var(--font-serif); font-size: 20px; font-weight: 400; }
+  #chat-messages { flex: 1; overflow-y: auto; padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 82%; padding: 10px 14px; font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-radius: 14px 14px 4px 14px; }
+  .msg.assistant { align-self: flex-start; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 14px 14px 14px 4px; }
+  .typing { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 16px; font-size: 18px; color: var(--faint); letter-spacing: 2px; }
+  #chat-input-area { padding: 12px 16px; border-top: 1px solid var(--border); flex-shrink: 0; }
+  .chat-row { display: flex; gap: 8px; align-items: center; }
+  #chat-input { flex: 1; padding: 10px 14px; border-radius: 24px; border: 1.5px solid var(--border); background: var(--bg); font-family: var(--font-sans); font-size: 13px; color: var(--text); outline: none; transition: border 0.2s; }
+  #chat-input:focus { border-color: var(--accent); }
+  #chat-send { width: 38px; height: 38px; border-radius: 50%; border: none; background: var(--accent); color: #fff; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: opacity 0.2s; }
+  #chat-send:disabled { opacity: 0.35; cursor: default; }
+  .suggestions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .suggestion { font-size: 11px; padding: 3px 9px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .suggestion:hover { background: var(--accent-soft); }
+
+  .cta-banner { margin-top: 16px; padding: 16px; background: var(--accent-soft); border-radius: var(--radius); display: flex; align-items: center; gap: 14px; }
+  .cta-icon { font-size: 20px; }
+  .cta-text { flex: 1; }
+  .cta-title { font-size: 13px; color: var(--text); font-weight: 500; }
+  .cta-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .cta-btn { font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 20px; border: none; background: var(--accent); color: #fff; cursor: pointer; white-space: nowrap; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(26,25,23,0.35); display: flex; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(2px); }
+  .modal { background: var(--surface); border-radius: 14px; padding: 24px; width: 360px; border: 1px solid var(--border); box-shadow: 0 8px 32px rgba(0,0,0,0.10); }
+  .modal h3 { font-family: var(--font-serif); font-size: 18px; font-weight: 400; margin-bottom: 16px; }
+  .form-field { margin-bottom: 12px; }
+  .form-field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .form-field input, .form-field select { width: 100%; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border); font-family: var(--font-sans); font-size: 13px; color: var(--text); background: var(--bg); outline: none; }
+  .form-field input:focus, .form-field select:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .btn-secondary { font-size: 13px; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+  .btn-primary { font-size: 13px; padding: 8px 16px; border-radius: 20px; border: none; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+
+  #hamburger { display: none; position: fixed; top: 14px; left: 14px; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; cursor: pointer; font-size: 16px; }
+  .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.2); z-index: 150; }
+
+  @media (max-width: 700px) {
+    #hamburger { display: flex; }
+    #sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 160; transform: translateX(-100%); }
+    #sidebar.open { transform: translateX(0); }
+    .sidebar-backdrop.open { display: block; }
+    #content { padding: 20px 16px; padding-top: 60px; }
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .dashboard-grid { grid-template-columns: 1fr !important; }
+    .finance-summary { grid-template-columns: 1fr; }
+    #chat-panel { padding-top: 50px; }
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes dots { 0%,80%,100% { opacity: 0; } 40% { opacity: 1; } }
+  .dot1 { animation: dots 1.2s infinite 0s; }
+  .dot2 { animation: dots 1.2s infinite 0.2s; }
+  .dot3 { animation: dots 1.2s infinite 0.4s; }
+</style>
+</head>
+<body>
+
+<button id="hamburger" onclick="toggleSidebar()">☰</button>
+<div class="sidebar-backdrop" id="backdrop" onclick="toggleSidebar()"></div>
+
+<div id="app">
+  <div id="sidebar">
+    <div class="brand">
+      <div class="brand-title">Meu<br/>Assistente</div>
+      <div class="brand-date" id="today-label"></div>
+    </div>
+    <div class="divider"></div>
+    <nav id="nav"></nav>
+    <div class="sidebar-footer">
+      <div class="label">Hoje</div>
+      <div class="sidebar-stats" id="sidebar-stats"></div>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="content" class="fade-in"></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-habit" style="display:none">
+  <div class="modal">
+    <h3>Novo hábito</h3>
+    <div class="form-field"><label>Nome</label><input id="h-name" placeholder="Ex: Beber 2L de água"/></div>
+    <div class="form-field"><label>Ícone</label>
+      <select id="h-icon">
+        <option value="◎">◎ Mente</option><option value="◇">◇ Corpo</option>
+        <option value="○">○ Leitura</option><option value="□">□ Foco</option>
+        <option value="△">△ Criatividade</option><option value="◈">◈ Outro</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-habit')">Cancelar</button>
+      <button class="btn-primary" onclick="addHabit()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-task" style="display:none">
+  <div class="modal">
+    <h3>Nova tarefa</h3>
+    <div class="form-field"><label>Título</label><input id="t-title" placeholder="O que precisa ser feito?"/></div>
+    <div class="form-field"><label>Projeto</label>
+      <select id="t-project"><option>Trabalho</option><option>Finanças</option><option>Pessoal</option><option>Fernando Longa</option><option>Outro</option></select>
+    </div>
+    <div class="form-field"><label>Prioridade</label>
+      <select id="t-priority"><option value="alta">Alta</option><option value="média" selected>Média</option><option value="baixa">Baixa</option></select>
+    </div>
+    <div class="form-field"><label>Prazo</label><input id="t-due" placeholder="Ex: Hoje, Amanhã, Sex..."/></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-task')">Cancelar</button>
+      <button class="btn-primary" onclick="addTask()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-event" style="display:none">
+  <div class="modal">
+    <h3>Novo compromisso</h3>
+    <div class="form-field"><label>Título</label><input id="e-title" placeholder="Ex: Reunião de planejamento"/></div>
+    <div class="form-field"><label>Horário</label><input id="e-time" type="time"/></div>
+    <div class="form-field"><label>Tipo</label>
+      <select id="e-type"><option value="trabalho">Trabalho</option><option value="pessoal">Pessoal</option><option value="saúde">Saúde</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-event')">Cancelar</button>
+      <button class="btn-primary" onclick="addEvent()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-tx" style="display:none">
+  <div class="modal">
+    <h3>Nova transação</h3>
+    <div class="form-field"><label>Descrição</label><input id="tx-desc" placeholder="Ex: Supermercado"/></div>
+    <div class="form-field"><label>Valor (R$)</label><input id="tx-amount" type="number" step="0.01" placeholder="0,00"/></div>
+    <div class="form-field"><label>Tipo</label>
+      <select id="tx-type"><option value="saída">Saída</option><option value="entrada">Entrada</option></select>
+    </div>
+    <div class="form-field"><label>Categoria</label>
+      <select id="tx-cat"><option>Alimentação</option><option>Moradia</option><option>Transporte</option><option>Saúde</option><option>Investimento</option><option>Renda</option><option>Lazer</option><option>Outro</option></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-tx')">Cancelar</button>
+      <button class="btn-primary" onclick="addTransaction()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Storage ───────────────────────────────────────────────────────────────────
+const STORE_KEY = 'assistente_v2';
+const DEFAULT_DATA = {
+  habits: [
+    { id:1, name:"Meditação", icon:"◎", streak:5, done:false, lastDone:null },
+    { id:2, name:"Exercício", icon:"◇", streak:12, done:false, lastDone:null },
+    { id:3, name:"Leitura 20min", icon:"○", streak:3, done:false, lastDone:null },
+    { id:4, name:"Sem redes sociais até 9h", icon:"□", streak:7, done:false, lastDone:null },
+  ],
+  tasks: [
+    { id:1, title:"Revisar relatório de açúcar", priority:"alta", project:"Trabalho", done:false, due:"Hoje" },
+    { id:2, title:"Pesquisar preços de fornecedores", priority:"média", project:"Trabalho", done:false, due:"Amanhã" },
+    { id:3, title:"Fechar alocação FII", priority:"alta", project:"Finanças", done:false, due:"Hoje" },
+    { id:4, title:"Ligar para o pai", priority:"baixa", project:"Pessoal", done:false, due:"Esta semana" },
+    { id:5, title:"Separar fotos do lançamento Instagram", priority:"média", project:"Fernando Longa", done:false, due:"Sex" },
+  ],
+  events: [
+    { id:1, title:"Call com cliente — Santos", time:"09:00", type:"trabalho" },
+    { id:2, title:"Almoço com equipe", time:"12:30", type:"pessoal" },
+    { id:3, title:"Reunião de planejamento", time:"15:00", type:"trabalho" },
+    { id:4, title:"Yoga", time:"18:30", type:"saúde" },
+  ],
+  transactions: [
+    { id:1, desc:"Salário", amount:8500, type:"entrada", cat:"Renda", date:"01/05" },
+    { id:2, desc:"Aluguel", amount:-2200, type:"saída", cat:"Moradia", date:"05/05" },
+    { id:3, desc:"Supermercado", amount:-380, type:"saída", cat:"Alimentação", date:"08/05" },
+    { id:4, desc:"FII KNRI11", amount:-600, type:"saída", cat:"Investimento", date:"10/05" },
+    { id:5, desc:"Dividendos", amount:210, type:"entrada", cat:"Investimento", date:"12/05" },
+    { id:6, desc:"Restaurante", amount:-95, type:"saída", cat:"Alimentação", date:"14/05" },
+  ],
+  chatHistory: [],
+  lastResetDate: null,
+  newsCache: null,
+  newsCacheTime: null,
+  newsCategory: 'Açúcar',
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    const data = JSON.parse(raw);
+    const today = new Date().toDateString();
+    if (data.lastResetDate !== today) {
+      data.habits = data.habits.map(h => ({ ...h, done: false }));
+      data.lastResetDate = today;
+    }
+    // merge missing keys
+    Object.keys(DEFAULT_DATA).forEach(k => { if (!(k in data)) data[k] = DEFAULT_DATA[k]; });
+    return data;
+  } catch(e) { return JSON.parse(JSON.stringify(DEFAULT_DATA)); }
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+let state = load();
+
+// ── Routing ───────────────────────────────────────────────────────────────────
+let currentTab = 'dashboard';
+const TABS = [
+  { id:'dashboard', label:'Visão geral', icon:'⊞' },
+  { id:'habitos',   label:'Hábitos',     icon:'◎' },
+  { id:'tarefas',   label:'Tarefas',     icon:'□' },
+  { id:'agenda',    label:'Agenda',      icon:'◷' },
+  { id:'financas',  label:'Finanças',    icon:'◈' },
+  { id:'noticias',  label:'Notícias Agro', icon:'◉' },
+  { id:'chat',      label:'Chat IA',     icon:'◌' },
+];
+
+function goTo(tab) {
+  currentTab = tab;
+  renderNav();
+  renderContent();
+  if (window.innerWidth <= 700) closeSidebar();
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('backdrop').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('backdrop').classList.remove('open');
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function todayLabel() {
+  return new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' });
+}
+const prioColors = { alta:['#C0392B','#FDECEA'], média:['#92621A','#FDF3E3'], baixa:['#B0ADA8','#F0EEE9'] };
+const typeColors  = { trabalho:['#1A4D8F','#EBF0FA'], pessoal:['#2D6A4F','#EBF5F0'], saúde:['#92621A','#FDF3E3'] };
+const fmt = n => `R$ ${Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2})}`;
+
+// ── News categories ───────────────────────────────────────────────────────────
+const NEWS_CATS = [
+  { label: 'Açúcar',    query: 'mercado açúcar agronegócio Brasil exportação preço 2025', color: '#92621A', bg: '#FDF3E3' },
+  { label: 'Grãos',     query: 'soja milho grãos mercado agro Brasil safra 2025',         color: '#2D6A4F', bg: '#EBF5F0' },
+  { label: 'Agro BR',   query: 'agronegócio Brasil notícias mercado exportação 2025',      color: '#1A4D8F', bg: '#EBF0FA' },
+  { label: 'Mundo',     query: 'commodities mercado agrícola mundial USDA 2025',           color: '#1A1917', bg: '#F0EEE9' },
+  { label: 'Câmbio',    query: 'dólar real câmbio exportações agronegócio Brasil 2025',   color: '#C0392B', bg: '#FDECEA' },
+];
+
+// news state
+let newsData = null;       // parsed articles array
+let newsLoading = false;
+let newsError = null;
+let newsFetchedCat = null;
+
+// Cache: 30 min per category
+const NEWS_CACHE_MS = 30 * 60 * 1000;
+
+async function fetchNews(catLabel) {
+  const cat = NEWS_CATS.find(c => c.label === catLabel);
+  if (!cat) return;
+
+  // Check memory cache
+  const now = Date.now();
+  const cacheKey = 'news_' + catLabel;
+  const cached = state.newsCache && state.newsCategory === catLabel && state.newsCacheTime && (now - state.newsCacheTime < NEWS_CACHE_MS);
+  if (cached && newsFetchedCat === catLabel) {
+    newsData = state.newsCache;
+    newsLoading = false;
+    newsError = null;
+    renderContent();
+    return;
+  }
+
+  newsLoading = true;
+  newsError = null;
+  newsData = null;
+  newsFetchedCat = catLabel;
+  state.newsCategory = catLabel;
+  renderContent(); // show spinner
+
+  try {
+    const prompt = `Você é um analista de mercado agro especializado. Busque e resuma as PRINCIPAIS notícias de hoje sobre: "${cat.query}".
+
+Retorne SOMENTE um JSON válido (sem markdown, sem texto extra) com este formato exato:
+{
+  "articles": [
+    {
+      "headline": "Título direto e informativo da notícia (max 90 chars)",
+      "summary": "Resumo objetivo em 2-3 frases com dados concretos, preços, volumes ou percentuais quando disponíveis.",
+      "source": "Nome da fonte (ex: Reuters, Bloomberg, Valor Econômico, USDA, Cepea)",
+      "sentiment": "alta" | "baixa" | "neutro"
+    }
+  ]
+}
+
+Retorne entre 4 e 6 artigos. Priorize notícias com impacto prático para traders e comerciantes do setor. Use apenas JSON puro.`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+
+    // Extract text blocks (after tool use)
+    const textBlocks = (data.content || []).filter(b => b.type === 'text');
+    const rawText = textBlocks.map(b => b.text).join('');
+
+    // Parse JSON — strip possible markdown fences
+    const clean = rawText.replace(/```json|```/g, '').trim();
+    const jsonMatch = clean.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('JSON não encontrado na resposta');
+    const parsed = JSON.parse(jsonMatch[0]);
+
+    if (!parsed.articles || !Array.isArray(parsed.articles)) throw new Error('Formato inválido');
+
+    newsData = parsed.articles;
+    state.newsCache = newsData;
+    state.newsCacheTime = Date.now();
+    newsLoading = false;
+    save();
+  } catch(e) {
+    newsLoading = false;
+    newsError = 'Não foi possível carregar as notícias. Verifique sua conexão e tente novamente.';
+    newsData = null;
+  }
+  renderContent();
+}
+
+function renderNewsPage() {
+  const activeCat = state.newsCategory || 'Açúcar';
+  const catMeta = NEWS_CATS.find(c => c.label === activeCat) || NEWS_CATS[0];
+
+  const sentimentIcon = { alta: '↑', baixa: '↓', neutro: '→' };
+  const sentimentColor = { alta: '#2D6A4F', baixa: '#C0392B', neutro: '#92621A' };
+  const sentimentBg    = { alta: '#EBF5F0', baixa: '#FDECEA', neutro: '#FDF3E3' };
+
+  const now = state.newsCacheTime ? new Date(state.newsCacheTime).toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }) : null;
+
+  const pillsHtml = NEWS_CATS.map(c =>
+    `<button class="pill ${c.label === activeCat ? 'active' : ''}" onclick="switchNewsCat('${c.label}')">${c.label}</button>`
+  ).join('');
+
+  let bodyHtml = '';
+  if (newsLoading) {
+    bodyHtml = `<div class="news-loading"><div class="news-spinner"></div> Buscando notícias sobre ${activeCat} em tempo real…</div>`;
+  } else if (newsError) {
+    bodyHtml = `<div class="news-error">${newsError}</div>`;
+  } else if (newsData && newsData.length) {
+    bodyHtml = newsData.map(a => {
+      const sIcon  = sentimentIcon[a.sentiment]  || '→';
+      const sColor = sentimentColor[a.sentiment] || '#92621A';
+      const sBg    = sentimentBg[a.sentiment]    || '#FDF3E3';
+      return `<div class="news-item fade-in">
+        <div class="news-meta">
+          <span class="news-cat-tag" style="color:${catMeta.color};background:${catMeta.bg}">${activeCat}</span>
+          <span class="badge" style="color:${sColor};background:${sBg}">${sIcon} ${a.sentiment}</span>
+          <span class="news-source">${a.source || ''}</span>
+        </div>
+        <div class="news-headline">${a.headline}</div>
+        <div class="news-summary">${a.summary}</div>
+      </div>`;
+    }).join('');
+  } else {
+    bodyHtml = `<div class="news-empty">Selecione uma categoria para carregar as notícias.</div>`;
+  }
+
+  const footerHtml = now
+    ? `<div class="news-footer">
+        <span class="news-timestamp">Atualizado às ${now}</span>
+        <span class="news-refresh" onclick="forceRefreshNews()">↺ Atualizar</span>
+      </div>`
+    : '';
+
+  return `<div class="card">
+    <div class="section-title">
+      <h2>Notícias Agro</h2>
+      <span class="section-action" onclick="forceRefreshNews()">↺ Atualizar</span>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px;margin-top:-8px">Resumo em tempo real com IA + busca na web</p>
+    <div class="news-categories">${pillsHtml}</div>
+    ${bodyHtml}
+    ${footerHtml}
+  </div>`;
+}
+
+function switchNewsCat(label) {
+  state.newsCategory = label;
+  // clear memory cache for this cat to check age
+  const now = Date.now();
+  const stale = !state.newsCacheTime || (now - state.newsCacheTime > NEWS_CACHE_MS) || newsFetchedCat !== label;
+  if (stale) {
+    newsData = null;
+    newsLoading = false;
+    newsError = null;
+  }
+  save();
+  fetchNews(label);
+}
+
+function forceRefreshNews() {
+  state.newsCache = null;
+  state.newsCacheTime = null;
+  newsData = null;
+  newsFetchedCat = null;
+  save();
+  fetchNews(state.newsCategory || 'Açúcar');
+}
+
+// ── Nav ───────────────────────────────────────────────────────────────────────
+function renderNav() {
+  document.getElementById('nav').innerHTML = TABS.map(t =>
+    `<button class="nav-btn ${currentTab===t.id?'active':''}" onclick="goTo('${t.id}')">
+      <span class="nav-icon">${t.icon}</span>${t.label}
+    </button>`).join('');
+  const doneH = state.habits.filter(h=>h.done).length;
+  const doneT = state.tasks.filter(t=>t.done).length;
+  document.getElementById('sidebar-stats').innerHTML =
+    `<span style="color:var(--green)">${doneH}/${state.habits.length} hábitos</span>
+     <span style="color:var(--faint)">·</span>
+     <span style="color:var(--blue)">${doneT}/${state.tasks.length} tarefas</span>`;
+  document.getElementById('today-label').textContent = todayLabel();
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderContent() {
+  const el   = document.getElementById('content');
+  const main = document.getElementById('main');
+
+  if (currentTab === 'chat') {
+    main.style.overflow = 'hidden';
+    el.style.padding = '0';
+    el.style.maxWidth = '100%';
+    el.innerHTML = renderChat();
+    bindChat();
+    scrollChatBottom();
+  } else {
+    main.style.overflow = 'auto';
+    el.style.padding = window.innerWidth <= 700 ? '20px 16px' : '28px';
+    el.style.maxWidth = '960px';
+    if (currentTab === 'dashboard') el.innerHTML = renderDashboard();
+    else if (currentTab === 'habitos')  el.innerHTML = renderHabitsPage();
+    else if (currentTab === 'tarefas')  el.innerHTML = renderTasksPage();
+    else if (currentTab === 'agenda')   el.innerHTML = renderAgendaPage();
+    else if (currentTab === 'financas') el.innerHTML = renderFinancasPage();
+    else if (currentTab === 'noticias') el.innerHTML = renderNewsPage();
+    el.className = 'fade-in';
+  }
+}
+
+// ── Module cards ──────────────────────────────────────────────────────────────
+function habitCard() {
+  const done = state.habits.filter(h=>h.done).length;
+  const pct  = state.habits.length ? (done/state.habits.length)*100 : 0;
+  return `<div class="card">
+    <div class="section-title"><h2>Hábitos de hoje</h2><span class="section-action" onclick="openModal('modal-habit')">+ Adicionar</span></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:-8px;margin-bottom:8px">${done}/${state.habits.length} concluídos</div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    ${state.habits.map(h=>`
+      <div class="habit-row ${h.done?'done':''}" onclick="toggleHabit(${h.id})">
+        <div class="check-box ${h.done?'checked':''}"></div>
+        <span class="habit-name">${h.name}</span>
+        <span class="streak">${h.streak}d 🔥</span>
+      </div>`).join('')}
+  </div>`;
+}
+
+function taskCard(filter='Todas') {
+  const projects = ['Todas', ...Array.from(new Set(state.tasks.map(t=>t.project)))];
+  const visible  = filter==='Todas' ? state.tasks : state.tasks.filter(t=>t.project===filter);
+  return `<div class="card">
+    <div class="section-title"><h2>Tarefas</h2><span class="section-action" onclick="openModal('modal-task')">+ Adicionar</span></div>
+    <div class="filter-row">
+      ${projects.map(p=>`<button class="pill ${filter===p?'active':''}" onclick="renderTasksFiltered('${p}')">${p}</button>`).join('')}
+    </div>
+    ${visible.map(t=>{
+      const [c,bg] = prioColors[t.priority]||['#aaa','#eee'];
+      return `<div class="task-row ${t.done?'done':''}" onclick="toggleTask(${t.id})">
+        <div class="check-box-sm ${t.done?'checked':''}"></div>
+        <div style="flex:1"><div class="task-title">${t.title}</div><div class="task-due">${t.due}</div></div>
+        <span class="badge" style="color:${c};background:${bg}">${t.priority}</span>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+let taskFilter = 'Todas';
+function renderTasksFiltered(f) { taskFilter = f; renderContent(); }
+
+function agendaCard() {
+  const sorted = [...state.events].sort((a,b)=>a.time.localeCompare(b.time));
+  return `<div class="card">
+    <div class="section-title"><h2>Agenda — hoje</h2><span class="section-action" onclick="openModal('modal-event')">+ Adicionar</span></div>
+    <div class="timeline">
+      <div class="timeline-line"></div>
+      ${sorted.map(ev=>{
+        const [c]=[...typeColors[ev.type]||['#aaa','#eee']];
+        const bg=(typeColors[ev.type]||['#aaa','#F0EEE9'])[1];
+        return `<div class="event-row">
+          <div class="event-dot" style="background:${c}"></div>
+          <span class="event-time">${ev.time}</span>
+          <span class="event-title">${ev.title}</span>
+          <span class="badge" style="color:${c};background:${bg}">${ev.type}</span>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function financeCard() {
+  const entradas = state.transactions.filter(t=>t.type==='entrada').reduce((s,t)=>s+t.amount,0);
+  const saidas   = Math.abs(state.transactions.filter(t=>t.type==='saída').reduce((s,t)=>s+t.amount,0));
+  const saldo    = entradas - saidas;
+  return `<div class="card">
+    <div class="section-title"><h2>Finanças — maio</h2><span class="section-action" onclick="openModal('modal-tx')">+ Transação</span></div>
+    <div class="finance-summary">
+      <div class="finance-stat" style="background:var(--green-soft)">
+        <div class="finance-stat-label" style="color:var(--green)">Entradas</div>
+        <div class="finance-stat-value" style="color:var(--green)">${fmt(entradas)}</div>
+      </div>
+      <div class="finance-stat" style="background:var(--red-soft)">
+        <div class="finance-stat-label" style="color:var(--red)">Saídas</div>
+        <div class="finance-stat-value" style="color:var(--red)">${fmt(saidas)}</div>
+      </div>
+      <div class="finance-stat" style="background:${saldo>=0?'var(--green-soft)':'var(--red-soft)'}">
+        <div class="finance-stat-label" style="color:${saldo>=0?'var(--green)':'var(--red)'}">Saldo</div>
+        <div class="finance-stat-value" style="color:${saldo>=0?'var(--green)':'var(--red)'}">${fmt(saldo)}</div>
+      </div>
+    </div>
+    ${state.transactions.slice(-8).reverse().map(t=>`
+      <div class="tx-row">
+        <span class="tx-desc">${t.desc}</span>
+        <span class="tx-date">${t.date}</span>
+        <span class="tx-amount" style="color:${t.amount>0?'var(--green)':'var(--text)'}">
+          ${t.amount>0?'+':''}${fmt(t.amount)}
+        </span>
+      </div>`).join('')}
+  </div>`;
+}
+
+// News preview card for dashboard (compact)
+function newsPreviewCard() {
+  const activeCat = state.newsCategory || 'Açúcar';
+  const catMeta = NEWS_CATS.find(c => c.label === activeCat) || NEWS_CATS[0];
+  const sentimentIcon = { alta:'↑', baixa:'↓', neutro:'→' };
+  const sentimentColor = { alta:'#2D6A4F', baixa:'#C0392B', neutro:'#92621A' };
+
+  let body = '';
+  if (newsLoading) {
+    body = `<div class="news-loading" style="padding:10px 0"><div class="news-spinner"></div><span style="font-size:12px">Carregando…</span></div>`;
+  } else if (newsData && newsData.length) {
+    body = newsData.slice(0,3).map(a => `
+      <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+          <span style="font-size:11px;font-weight:600;color:${sentimentColor[a.sentiment]||'#92621A'}">${sentimentIcon[a.sentiment]||'→'}</span>
+          <span style="font-size:11px;color:var(--faint)">${a.source||''}</span>
+        </div>
+        <div style="font-family:var(--font-serif);font-size:13px;line-height:1.3;color:var(--text)">${a.headline}</div>
+      </div>`).join('');
+  } else {
+    body = `<div style="font-size:12px;color:var(--muted);padding:8px 0">Clique em "Ver todas" para carregar as notícias.</div>`;
+  }
+
+  return `<div class="card">
+    <div class="section-title">
+      <h2>Notícias Agro</h2>
+      <span class="section-action" onclick="goTo('noticias')">Ver todas →</span>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+      ${NEWS_CATS.map(c=>`<button class="pill ${c.label===activeCat?'active':''}" style="font-size:10px;padding:3px 8px" onclick="switchNewsCat('${c.label}')">${c.label}</button>`).join('')}
+    </div>
+    ${body}
+  </div>`;
+}
+
+// ── Pages ─────────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const doneH = state.habits.filter(h=>h.done).length;
+  const pendT = state.tasks.filter(t=>!t.done).length;
+  const entradas = state.transactions.filter(t=>t.type==='entrada').reduce((s,t)=>s+t.amount,0);
+  const saidas   = Math.abs(state.transactions.filter(t=>t.type==='saída').reduce((s,t)=>s+t.amount,0));
+  const saldo = entradas - saidas;
+  return `
+    <h1 style="font-family:var(--font-serif);font-size:28px;font-weight:400;color:var(--text);margin-bottom:4px">Bom dia ✦</h1>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:24px">Aqui está um resumo do seu dia.</p>
+    <div class="summary-grid">
+      <div class="summary-card" style="background:var(--green-soft)">
+        <div class="summary-label" style="color:var(--green)">Hábitos</div>
+        <div class="summary-value" style="color:var(--green)">${doneH}/${state.habits.length}</div>
+        <div class="summary-sub" style="color:var(--green)">concluídos</div>
+      </div>
+      <div class="summary-card" style="background:var(--blue-soft)">
+        <div class="summary-label" style="color:var(--blue)">Tarefas</div>
+        <div class="summary-value" style="color:var(--blue)">${pendT}</div>
+        <div class="summary-sub" style="color:var(--blue)">pendentes</div>
+      </div>
+      <div class="summary-card" style="background:var(--amber-soft)">
+        <div class="summary-label" style="color:var(--amber)">Eventos</div>
+        <div class="summary-value" style="color:var(--amber)">${state.events.length}</div>
+        <div class="summary-sub" style="color:var(--amber)">hoje</div>
+      </div>
+      <div class="summary-card" style="background:${saldo>=0?'var(--green-soft)':'var(--red-soft)'}">
+        <div class="summary-label" style="color:${saldo>=0?'var(--green)':'var(--red)'}">Saldo</div>
+        <div class="summary-value" style="color:${saldo>=0?'var(--green)':'var(--red)'}">R$ ${(saldo/1000).toFixed(1)}k</div>
+        <div class="summary-sub" style="color:${saldo>=0?'var(--green)':'var(--red)'}">este mês</div>
+      </div>
+    </div>
+    <div class="dashboard-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        ${habitCard()}
+        ${agendaCard()}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        ${taskCard(taskFilter)}
+        ${newsPreviewCard()}
+        ${financeCard()}
+      </div>
+    </div>
+    <div class="cta-banner">
+      <span class="cta-icon">◌</span>
+      <div class="cta-text">
+        <div class="cta-title">Pergunte ao seu assistente</div>
+        <div class="cta-sub">"O que tenho pendente hoje?" · "Analisa o mercado de açúcar" · "Me motiva"</div>
+      </div>
+      <button class="cta-btn" onclick="goTo('chat')">Abrir chat →</button>
+    </div>`;
+}
+
+function renderHabitsPage()  { return habitCard(); }
+function renderTasksPage()   { return taskCard(taskFilter); }
+function renderAgendaPage()  { return agendaCard(); }
+function renderFinancasPage(){ return financeCard(); }
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+function renderChat() {
+  return `<div id="chat-panel">
+    <div id="chat-header">
+      <h2>Assistente IA</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:3px">Conectado aos seus dados e ao mercado em tempo real</p>
+    </div>
+    <div id="chat-messages">
+      ${state.chatHistory.length===0
+        ? '<div class="msg assistant fade-in">Olá! Sou seu assistente pessoal. Posso ajudar com hábitos, tarefas, agenda, finanças e também analisar o mercado agro. Como posso ajudar?</div>'
+        : state.chatHistory.map(m=>`<div class="msg ${m.role} fade-in">${m.text}</div>`).join('')}
+    </div>
+    <div id="chat-input-area">
+      <div class="chat-row">
+        <input id="chat-input" placeholder="Pergunte sobre seus dados ou o mercado agro…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"/>
+        <button id="chat-send" onclick="sendChat()">→</button>
+      </div>
+      <div class="suggestions">
+        ${['Como estão meus hábitos?','O que fazer hoje?','Analisa minhas finanças','Notícias de açúcar','Me motiva'].map(s=>
+          `<button class="suggestion" onclick="fillChat('${s}')">${s}</button>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function bindChat() {
+  const input = document.getElementById('chat-input');
+  const send  = document.getElementById('chat-send');
+  if (input) { input.addEventListener('input', () => { send.disabled = !input.value.trim(); }); send.disabled = true; }
+}
+function fillChat(text) {
+  const input = document.getElementById('chat-input');
+  if (input) { input.value = text; document.getElementById('chat-send').disabled = false; input.focus(); }
+}
+function scrollChatBottom() {
+  setTimeout(() => { const el = document.getElementById('chat-messages'); if (el) el.scrollTop = el.scrollHeight; }, 50);
+}
+
+function buildContext() {
+  const habitsCtx = state.habits.map(h=>`- ${h.name}: streak ${h.streak} dias, ${h.done?'feito hoje':'pendente'}`).join('\n');
+  const tasksCtx  = state.tasks.map(t=>`- [${t.done?'✓':' '}] ${t.title} (${t.priority}, ${t.project}, ${t.due})`).join('\n');
+  const eventsCtx = state.events.map(e=>`- ${e.time} — ${e.title} (${e.type})`).join('\n');
+  const entradas  = state.transactions.filter(t=>t.type==='entrada').reduce((s,t)=>s+t.amount,0);
+  const saidas    = Math.abs(state.transactions.filter(t=>t.type==='saída').reduce((s,t)=>s+t.amount,0));
+  const newsCtx   = newsData ? newsData.map(a=>`- [${a.sentiment}] ${a.headline}`).join('\n') : 'não carregado ainda';
+  return `Hoje: ${todayLabel()}.\nHÁBITOS:\n${habitsCtx}\nTAREFAS:\n${tasksCtx}\nAGENDA:\n${eventsCtx}\nFINANÇAS (maio): Entradas R$${entradas}, Saídas R$${saidas}, Saldo R$${entradas-saidas}\nNOTÍCIAS AGRO RECENTES:\n${newsCtx}`;
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  if (!input || !input.value.trim()) return;
+  const text = input.value.trim();
+  input.value = ''; document.getElementById('chat-send').disabled = true;
+  state.chatHistory.push({ role:'user', text });
+  appendMsg('user', text);
+  const typingEl = document.createElement('div');
+  typingEl.className = 'typing';
+  typingEl.innerHTML = '<span class="dot1">·</span><span class="dot2">·</span><span class="dot3">·</span>';
+  document.getElementById('chat-messages').appendChild(typingEl);
+  scrollChatBottom();
+  try {
+    const apiMessages = state.chatHistory.map(m => ({ role: m.role==='assistant'?'assistant':'user', content: m.text }));
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        system: `Você é um assistente pessoal inteligente especializado em agronegócio. Responda em português brasileiro, de forma direta. Analise finanças com precisão, seja motivador sobre hábitos, organizado sobre tarefas, e expert sobre mercado agro (açúcar, soja, grãos, câmbio). Use web search quando perguntarem sobre mercado, preços ou notícias.\n\nCONTEXTO:\n${buildContext()}`,
+        messages: apiMessages
+      })
+    });
+    const data = await res.json();
+    const textBlocks = (data.content||[]).filter(b=>b.type==='text');
+    const reply = textBlocks.map(b=>b.text).join('') || 'Não consegui processar isso agora.';
+    typingEl.remove();
+    state.chatHistory.push({ role:'assistant', text: reply });
+    appendMsg('assistant', reply);
+  } catch(e) {
+    typingEl.remove();
+    appendMsg('assistant', 'Erro de conexão. Tente novamente.');
+  }
+  save(); scrollChatBottom();
+}
+
+function appendMsg(role, text) {
+  const el = document.getElementById('chat-messages');
+  if (!el) return;
+  const div = document.createElement('div');
+  div.className = `msg ${role} fade-in`;
+  div.textContent = text;
+  el.appendChild(div);
+}
+
+// ── State mutations ───────────────────────────────────────────────────────────
+function toggleHabit(id) {
+  const h = state.habits.find(x=>x.id===id);
+  if (!h) return;
+  h.done = !h.done;
+  if (h.done) h.streak++; else if (h.streak > 0) h.streak--;
+  save(); renderNav(); renderContent();
+}
+function toggleTask(id) {
+  const t = state.tasks.find(x=>x.id===id);
+  if (!t) return;
+  t.done = !t.done;
+  save(); renderNav(); renderContent();
+}
+
+// ── Modals ────────────────────────────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).style.display='flex'; }
+function closeModal(id) { document.getElementById(id).style.display='none'; }
+
+function addHabit() {
+  const name = document.getElementById('h-name').value.trim();
+  if (!name) return;
+  const newId = state.habits.length ? Math.max(...state.habits.map(h=>h.id))+1 : 1;
+  state.habits.push({ id:newId, name, icon:document.getElementById('h-icon').value, streak:0, done:false, lastDone:null });
+  document.getElementById('h-name').value = '';
+  closeModal('modal-habit'); save(); renderNav(); renderContent();
+}
+function addTask() {
+  const title = document.getElementById('t-title').value.trim();
+  if (!title) return;
+  const newId = state.tasks.length ? Math.max(...state.tasks.map(t=>t.id))+1 : 1;
+  state.tasks.push({ id:newId, title, project:document.getElementById('t-project').value, priority:document.getElementById('t-priority').value, due:document.getElementById('t-due').value||'Em breve', done:false });
+  document.getElementById('t-title').value = ''; document.getElementById('t-due').value = '';
+  closeModal('modal-task'); save(); renderNav(); renderContent();
+}
+function addEvent() {
+  const title = document.getElementById('e-title').value.trim();
+  if (!title) return;
+  const newId = state.events.length ? Math.max(...state.events.map(e=>e.id))+1 : 1;
+  state.events.push({ id:newId, title, time:document.getElementById('e-time').value||'00:00', type:document.getElementById('e-type').value });
+  document.getElementById('e-title').value = '';
+  closeModal('modal-event'); save(); renderContent();
+}
+function addTransaction() {
+  const desc = document.getElementById('tx-desc').value.trim();
+  const raw  = parseFloat(document.getElementById('tx-amount').value);
+  if (!desc || isNaN(raw)) return;
+  const type = document.getElementById('tx-type').value;
+  const newId = state.transactions.length ? Math.max(...state.transactions.map(t=>t.id))+1 : 1;
+  const today = new Date();
+  state.transactions.push({ id:newId, desc, amount:type==='entrada'?Math.abs(raw):-Math.abs(raw), type, cat:document.getElementById('tx-cat').value, date:`${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}` });
+  document.getElementById('tx-desc').value = ''; document.getElementById('tx-amount').value = '';
+  closeModal('modal-tx'); save(); renderContent();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderNav();
+renderContent();
+
+// Auto-load news on start if on dashboard
+setTimeout(() => {
+  const cat = state.newsCategory || 'Açúcar';
+  fetchNews(cat);
+}, 500);
+</script>
+</body>
+</html>
